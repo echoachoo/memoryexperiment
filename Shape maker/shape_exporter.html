@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SHAPES export</title>
+</head>
+<body>
+<!-- ===================== SHAPES EXPORT PANEL (paste into your HTML) ===================== -->
+<!-- Put this right AFTER your existing <div id="stimulus-controls"> ... </div> block,
+     and BEFORE the <script src="shapebuilder.js"></script> tag.
+     The ids below are what the JavaScript looks for, so keep them as written. -->
+
+<style>
+  #shapes-export { margin: 12px 0; padding: 12px; font: 14px/1.4 sans-serif; }
+  #shapes-export h3 { margin: 0 0 8px; font-size: 15px; }
+  #shapes-export .export-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+  #shapes-export label { display: flex; flex-direction: column; gap: 2px; }
+  #shapes-export .export-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  /* Preview frame: shown at 325 x 325 CSS px. A checkerboard appears behind the
+     preview only when "transparent" is selected (it is not part of the PNG). */
+  #export-preview {
+    display: block; width: 325px; height: 325px; max-width: 100%;
+    border: 1px solid #999;
+  }
+  #export-preview[data-bg="transparent"] {
+    background-color: #fff;
+    background-image:
+      linear-gradient(45deg, #ccc 25%, transparent 25%, transparent 75%, #ccc 75%),
+      linear-gradient(45deg, #ccc 25%, transparent 25%, transparent 75%, #ccc 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 10px 10px;
+  }
+</style>
+
+<section id="shapes-export">
+  <h3>Export shapes as PNG (325 &times; 325)</h3>
+
+  <div class="export-row">
+    <label>Shape
+      <select id="export-shape"></select>
+    </label>
+    <label>Color
+      <select id="export-color"></select>
+    </label>
+    <label>Background
+      <select id="export-background">
+        <option value="transparent" selected>Transparent</option>
+        <option value="white">White</option>
+        <option value="black">Black</option>
+      </select>
+    </label>
+  </div>
+
+  <canvas id="export-preview" width="325" height="325"></canvas>
+
+  <div class="export-buttons">
+    <button type="button" id="export-download">Download this PNG</button>
+    <button type="button" id="export-download-all">Download all 16 (separate PNGs)</button>
+    <button type="button" id="export-download-zip">Download all 16 (.zip)</button>
+  </div>
+  <p id="export-status" aria-live="polite"></p>
+</section>
+<!-- =================== END SHAPES EXPORT PANEL =================== -->
+
+<script src="shapes.js"></script>
+</body>
+</html>
