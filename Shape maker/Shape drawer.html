@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shape Builder — Draw Your Own Shapes</title>
+<style>
+:root{color-scheme:light;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}*{box-sizing:border-box}body{margin:0;background:#f6f7fb;color:#142137}main{max-width:900px;margin:auto;padding:20px 16px 64px}h1{font-size:clamp(24px,4vw,34px);margin:8px 0}p{line-height:1.5;color:#4b5563}.panel{background:white;border:1px solid #d9dfe8;border-radius:14px;padding:16px;margin-top:16px;box-shadow:0 3px 12px #11182708}.label{font-weight:650;font-size:14px;margin:0 0 8px;display:block}.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.slot{min-width:0;border:1px solid #d9dfe8;background:#f7f9fc;border-radius:8px;padding:9px 6px;font-size:13px;cursor:pointer}.slot.active{border-color:#2563eb;background:#eff6ff;color:#1d4ed8;font-weight:700}.slot span{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.slot .stat{font-size:11px;color:#64748b}label input{display:block;width:100%;font:inherit;margin-top:6px;border:1px solid #c4cedb;border-radius:7px;padding:11px}.draw-area{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}.canvas-wrap{width:min(100%,430px);flex-shrink:0}canvas{width:100%;aspect-ratio:1;touch-action:none;cursor:crosshair;border-radius:10px;background:#f8fafc;border:1px solid #d3d9e5;display:block}.helpers{font-size:13px;color:#64748b;flex:1;min-width:200px}.buttons{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}button,.file-btn{cursor:pointer;border:1px solid #bfc9d7;background:#fff;border-radius:8px;padding:9px 12px;font:inherit;font-size:14px;font-weight:600;color:#1c334d}button.primary{background:#1d4ed8;border-color:#1d4ed8;color:#fff}button:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}.key{background:#eef2f7;border-radius:4px;padding:2px 5px}textarea{width:100%;min-height:160px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid #cbd5e1;border-radius:8px;padding:12px;resize:vertical}#status{font-size:13px;color:#1e40af;min-height:22px}.mini-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.mini{border:1px solid #e2e8f0;background:#f8fafc;padding:7px;border-radius:10px;text-align:center}.mini svg{width:100%;height:auto;aspect-ratio:1}.mini small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.tip{background:#eff6ff;border-left:3px solid #2563eb;padding:9px 12px;border-radius:5px;margin-top:12px;color:#334155;font-size:13px}.hidden{display:none}
+</style>
+</head>
+<body><main>
+<h1>Draw your own Shape Builder shapes</h1>
+<p>Start with four <strong>blank</strong> shape slots. You choose their outlines and names. Nothing has been pre-drawn for you.</p>
+<section class="panel">
+ <div class="label">1. Pick which shape you want to draw</div>
+ <div class="slots" id="slots"></div>
+ <label class="label" style="margin-top:16px">2. Name this shape
+  <input id="name" type="text" maxlength="80" placeholder="e.g. California-like (modified)">
+ </label>
+ <div class="label">3. Click or tap points around the outside edge, in order</div>
+ <div class="draw-area"><div class="canvas-wrap"><canvas id="draw" width="420" height="420" aria-label="Interactive outline editor"></canvas></div>
+ <div class="helpers"><p>Each tap adds a corner. The last point automatically connects back to the first. Tap and drag an existing dot to adjust it.</p><p>Make at least <strong>3 points</strong> for each shape. Try 7–12 points for a recognizable but irregular state-inspired outline.</p><p>Important: Make your designs yourself rather than copying exact state boundaries.</p><div class="tip">This changes only the shapes' appearance. The task can keep the same four colors, grid, scoring, and trial order.</div></div></div>
+ <div class="buttons"><button id="undo">Undo point</button><button id="clear">Clear this shape</button><button id="next">Next shape →</button></div>
+ <p id="status" role="status"></p>
+</section>
+<section class="panel">
+ <div class="label">Preview all four outlines</div><div class="mini-grid" id="preview"></div>
+</section>
+<section class="panel">
+ <div class="label">4. Get the code for your JavaScript</div>
+ <p>Once you've drawn your shapes, copy the code below and replace the original <code>const SHAPES = [...]</code> line near the beginning of your JavaScript.</p>
+ <textarea id="code" readonly spellcheck="false" aria-label="Generated JavaScript shapes array"></textarea>
+ <div class="buttons"><button class="primary" id="copy">Copy SHAPES code</button><button id="download">Save shapes (.json)</button><button id="import">Load saved shapes (.json)</button><input id="file" type="file" accept=".json,application/json" class="hidden"></div>
+ <div class="tip">Saving JSON is useful for your professor: you can reload and edit the same outlines later. These generated shapes also require a small drawing-function edit, explained in the accompanying ChatGPT message.</div>
+</section>
+</main><script>
+(() => {
+ const $=id=>document.getElementById(id);
+ const slots=$('slots'), nameInput=$('name'), draw=$('draw'), c=draw.getContext('2d');
+ const model=Array.from({length:4},(_,i)=>({name:`Custom shape ${i+1}`,points:[]}));
+ let active=0, dragged=-1;
+ const colors=['#eab308','#2563eb','#ef4444','#22c55e'];
+ const margin=35, usable=350;
+ const clamp=x=>Math.max(0,Math.min(1,x));
+ const xy=p=>[margin+p[0]*usable,margin+p[1]*usable];
+ function eventPoint(e){const r=draw.getBoundingClientRect();let x=(e.clientX-r.left)*420/r.width,y=(e.clientY-r.top)*420/r.height;return [clamp((x-margin)/usable),clamp((y-margin)/usable)];}
+ function plot(){c.clearRect(0,0,420,420);c.fillStyle='#f8fafc';c.fillRect(0,0,420,420);c.strokeStyle='#e2e8f0';c.lineWidth=1;c.setLineDash([3,5]);c.strokeRect(margin,margin,usable,usable);c.setLineDash([]);const shape=model[active];const pts=shape.points;if(pts.length){c.beginPath();pts.forEach((p,i)=>{const [x,y]=xy(p);i?c.lineTo(x,y):c.moveTo(x,y)});if(pts.length>=3){c.closePath();c.fillStyle='#bfdbfe';c.fill();}c.strokeStyle='#1d4ed8';c.lineWidth=2.5;c.stroke();pts.forEach((p,i)=>{const [x,y]=xy(p);c.beginPath();c.arc(x,y,7,0,Math.PI*2);c.fillStyle=i===0?'#db2777':'#1d4ed8';c.fill();c.lineWidth=1;c.strokeStyle='white';c.stroke();});}else{c.textAlign='center';c.font='16px system-ui';c.fillStyle='#64748b';c.fillText('Tap to add your first corner',210,207);} }
+ function shapePath(points){if(points.length<3)return '';return points.map((p,i)=>(i?'L':'M')+Math.round((p[0]*64+8)*10)/10+','+Math.round((p[1]*64+8)*10)/10).join(' ')+' Z';}
+ function render(){nameInput.value=model[active].name;slots.innerHTML='';model.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.className='slot'+(i===active?' active':'');b.innerHTML=`<strong>Shape ${i+1}</strong><span></span><span class="stat">${s.points.length>=3?'✓ drawn':s.points.length+' points'}</span>`;b.querySelector('span').textContent=s.name;b.addEventListener('click',()=>{active=i;render()});slots.append(b)});
+ $('preview').innerHTML='';model.forEach((s,i)=>{const div=document.createElement('div');div.className='mini';const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 80 80');if(s.points.length>=3){const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',shapePath(s.points));path.setAttribute('stroke','#334155');path.setAttribute('stroke-width','1.5');path.setAttribute('stroke-linejoin','round');path.setAttribute('fill',colors[i]);svg.append(path);}else{const txt=document.createElementNS('http://www.w3.org/2000/svg','text');txt.setAttribute('x','40');txt.setAttribute('y','42');txt.setAttribute('text-anchor','middle');txt.setAttribute('font-size','12');txt.setAttribute('fill','#64748b');txt.textContent='Blank';svg.append(txt);}div.append(svg);const small=document.createElement('small');small.textContent=s.name;div.append(small);$('preview').append(div)});
+ $('code').value='const SHAPES = '+JSON.stringify(model.map(s=>({name:s.name,points:s.points.map(p=>p.map(v=>Math.round(v*10000)/10000))})),null,2)+';';
+ $('status').textContent=`Editing shape ${active+1}: ${model[active].points.length} corners. ${model.filter(s=>s.points.length>=3).length}/4 shapes complete.`;plot();}
+ draw.addEventListener('pointerdown',e=>{e.preventDefault();const p=eventPoint(e);const pts=model[active].points;dragged=pts.findIndex(q=>Math.hypot((q[0]-p[0])*usable,(q[1]-p[1])*usable)<17);if(dragged===-1){pts.push(p);dragged=pts.length-1;}draw.setPointerCapture(e.pointerId);render();});
+ draw.addEventListener('pointermove',e=>{if(dragged===-1)return;model[active].points[dragged]=eventPoint(e);plot();});
+ draw.addEventListener('pointerup',()=>{dragged=-1;render();});draw.addEventListener('pointercancel',()=>{dragged=-1;render();});
+ nameInput.addEventListener('input',()=>{model[active].name=nameInput.value;const x=nameInput.selectionStart;render();nameInput.focus();nameInput.setSelectionRange(x,x);});
+ $('undo').onclick=()=>{model[active].points.pop();render()};$('clear').onclick=()=>{if(confirm('Clear all points for this shape?')){model[active].points=[];render()}};
+ $('next').onclick=()=>{active=(active+1)%4;render()};
+ $('copy').onclick=async()=>{const text=$('code').value;try{await navigator.clipboard.writeText(text);$('status').textContent='Copied! Paste over the original const SHAPES line.';}catch(e){$('code').focus();$('code').select();$('status').textContent='Select and copy the highlighted code.';}};
+ $('download').onclick=()=>{const blob=new Blob([JSON.stringify(model,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='my_shape_builder_shapes.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+ $('import').onclick=()=>$('file').click();$('file').onchange=async(e)=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data)||data.length!==4||!data.every(v=>v&&typeof v.name==='string'&&Array.isArray(v.points)&&v.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1))))throw Error('Expected exactly four shapes with valid points');data.forEach((s,i)=>{model[i]={name:s.name,points:s.points.map(p=>[...p])};});active=0;render();$('status').textContent='Loaded your 4 shapes.';}catch(err){alert('Could not import shapes: '+err.message);}e.target.value='';};render();
+})();
+</script></body></html>
